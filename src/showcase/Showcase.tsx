@@ -55,26 +55,26 @@ export default function Showcase() {
       <div className="frames">
         <div>
           <div className="frame-label">
-            Desktop
-            <span className="pill pill-light">Light</span>
+            Web
+            <span className="pill pill-light">newsify.online</span>
           </div>
           <ChromeWindow
             width={1080}
             height={720}
-            url="briefly.thelyceumgroup.org"
+            url="newsify.online"
             tabs={[{ title: 'newsify. — Latest news' }, { title: 'New Tab' }]}
           >
-            <iframe src="app.html?theme=light" title="newsify desktop" style={{ width: '100%', height: '100%' }} />
+            <iframe src="app.html?theme=light" title="newsify web" style={{ width: '100%', height: '100%' }} />
           </ChromeWindow>
-          <p className="hint">Resize, filter by region/topic, open a story, hit ⌘K to search.</p>
+          <p className="hint">The desktop layout: top bar + trending/live rail. Filter by region/topic, ⌘K to search.</p>
         </div>
         <div>
           <div className="frame-label">
-            Mobile
-            <span className="pill pill-dark">Dark</span>
+            App
+            <span className="pill pill-dark">iOS · Dark</span>
           </div>
           <PhoneScreen />
-          <p className="hint">Tap the ⚡ in the dock to enter Swipe Mode — swipe right to save, left to skip.</p>
+          <p className="hint">The mobile layout: bottom dock + swipe FAB. Tap ⚡ for Swipe Mode — right to save, left to skip.</p>
         </div>
       </div>
     </div>

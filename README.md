@@ -25,23 +25,29 @@ npm start              # production: serve dist/ + API from the Express server
 **API server** (`server/index.mjs`). Vite proxies `/api` (persistence) and `/newsapi` (news)
 to it, so the browser only ever talks same-origin and no secret reaches the client.
 
-Open the dev URL for the **showcase** (`index.html`) — the app running live inside a desktop
-browser frame (light) and a phone frame (dark), both fully interactive. The standalone app is
-served at **`/app.html`** and accepts a `?theme=light` / `?theme=dark` override.
+Open the dev URL (**`/`**) — this is the app itself. It's **one responsive build**: on a
+laptop/desktop it renders the **Web** layout (top bar + trending/live right rail); on a phone
+it renders the **App** layout (bottom dock + swipe FAB, no rail). The switch happens at the
+1080px breakpoint — resize the window to watch it flip. The two-frame **design gallery** (Web
++ App side by side) lives at **`/showcase.html`**.
 
 ## What's inside
 
-Two client entry points (see [`vite.config.ts`](./vite.config.ts)) plus one API server:
+Three entry points (see [`vite.config.ts`](./vite.config.ts)) plus one API server:
 
 - **`server/index.mjs`** — Express + mysql2 API server. Owns the MySQL connection (auto-creates
   its tables on first connect), exposes `/api/user/*` for persistence, and proxies `/newsapi/*`
   to NewsAPI with the key injected server-side. In production it also serves the built `dist/`.
 
-- **`index.html` → `src/showcase/`** — the two-frame presentation page. It iframes the app
-  twice (`app.html?theme=light` and `app.html?theme=dark`) so each frame is an isolated
-  document with its own theme. `BrowserWindow.tsx` and `IOSFrame.tsx` are dependency-free,
-  inline-styled Chrome + iOS device chrome.
-- **`app.html` → `src/app/`** — the newsify app itself:
+- **`index.html` → `src/app/`** — **the app** (what users land on). Responsive: Web layout on
+  desktop, App layout on mobile.
+- **`app.html` → `src/app/`** — the same app as a clean embed target; accepts a
+  `?theme=light` / `?theme=dark` override (used by the gallery's iframes).
+- **`showcase.html` → `src/showcase/`** — the design gallery. Iframes the app in a desktop
+  Chrome frame (Web, light) and an iOS phone frame (App, dark). `BrowserWindow.tsx` and
+  `IOSFrame.tsx` are dependency-free, inline-styled device chrome.
+
+The app source (`src/app/`):
   | File | Responsibility |
   | --- | --- |
   | `App.tsx` | State, routing between views, theme/lang persistence, top bar, ticker, bottom nav, overlays |

@@ -3,9 +3,12 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import type { ProxyOptions } from 'vite'
 
-// Two entry points: the showcase (index.html) and the standalone app (app.html).
-// The showcase iframes the app twice (?theme=light and ?theme=dark), mirroring
-// the original Claude Design prototype.
+// Entry points:
+//   index.html     → the responsive newsify app (the site users land on:
+//                    desktop/laptop renders the "Web" layout, phones the "App"
+//                    layout — one codebase switching at the 1080px breakpoint).
+//   app.html       → the same app, kept as a clean embed target (?theme override).
+//   showcase.html  → the Web + App design gallery (both device frames side by side).
 //
 // In dev, /api (MySQL persistence) and /newsapi (NewsAPI, key injected) are
 // proxied to the Express API server (server/index.mjs) so the browser only ever
@@ -24,8 +27,9 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         input: {
-          showcase: resolve(__dirname, 'index.html'),
+          main: resolve(__dirname, 'index.html'),
           app: resolve(__dirname, 'app.html'),
+          showcase: resolve(__dirname, 'showcase.html'),
         },
       },
     },
