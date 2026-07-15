@@ -16,6 +16,7 @@ import {
 import { Avatar, Logo, Toast } from './components'
 import { Feed, Profile, Rail, Reader, Saved, SearchOverlay, SwipeMode } from './screens'
 import { fetchNews } from './news'
+import { getUserId, loadState, removeItem, saveItem, saveSettings } from './store'
 
 function load<T>(k: string, def: T): T {
   try {
@@ -84,8 +85,13 @@ export default function App() {
   const [cat, setCat] = useState<CatId>('all')
   const [view, setView] = useState<View>('home')
   const [article, setArticle] = useState<Article | null>(null)
-  const [savedSet, setSavedSet] = useState<Set<string>>(() => new Set(load<string[]>('nf-saved', [])))
-  const [likedSet, setLikedSet] = useState<Set<string>>(() => new Set(load<string[]>('nf-liked', [])))
+  // Saved/liked are stored as article payloads so they persist across feeds & sessions.
+  const [savedItems, setSavedItems] = useState<Article[]>(() => load<Article[]>('nf-saved-items', []))
+  const [likedItems, setLikedItems] = useState<Article[]>(() => load<Article[]>('nf-liked-items', []))
+  const [interests, setInterests] = useState<Set<CatId>>(
+    () => new Set(load<CatId[]>('nf-interests', ['world', 'ai', 'climate'])),
+  )
+  const [notifications, setNotifications] = useState<boolean>(() => load<boolean>('nf-notif', true))
   const [swipe, setSwipe] = useState(false)
   const [search, setSearch] = useState(false)
   const [langMenu, setLangMenu] = useState(false)
@@ -94,6 +100,11 @@ export default function App() {
   const [newsLoading, setNewsLoading] = useState(false)
   const scrollRef = useRef<HTMLElement>(null)
   const toastT = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const uid = useRef<string>(getUserId())
+  const hydrated = useRef(false)
+
+  const savedSet = useMemo(() => new Set(savedItems.map((a) => a.id)), [savedItems])
+  const likedSet = useMemo(() => new Set(likedItems.map((a) => a.id)), [likedItems])
 
   setI18n(lang, newsLang) // make t()/locArticle() current before children render
 
@@ -113,11 +124,45 @@ export default function App() {
     save('nf-newslang', newsLang)
   }, [newsLang])
   useEffect(() => save('nf-country', country.id), [country])
-  useEffect(() => save('nf-saved', [...savedSet]), [savedSet])
-  useEffect(() => save('nf-liked', [...likedSet]), [likedSet])
+  useEffect(() => save('nf-saved-items', savedItems), [savedItems])
+  useEffect(() => save('nf-liked-items', likedItems), [likedItems])
+  useEffect(() => save('nf-interests', [...interests]), [interests])
+  useEffect(() => save('nf-notif', notifications), [notifications])
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [view, article])
+
+  // Hydrate from MySQL on first load (server is source of truth when reachable);
+  // falls back silently to the localStorage values already initialized above.
+  useEffect(() => {
+    loadState(uid.current).then((data) => {
+      if (data?.user) {
+        const u = data.user
+        if (u.theme === 'light' || u.theme === 'dark') setTheme(u.theme)
+        if (u.app_lang) setLang(u.app_lang)
+        if (u.news_lang) setNewsLang(u.news_lang)
+        if (u.region) setCountry(COUNTRIES.find((c) => c.id === u.region) || COUNTRIES[0])
+        if (u.notifications != null) setNotifications(!!u.notifications)
+        if (Array.isArray(u.interests) && u.interests.length) setInterests(new Set(u.interests))
+        if (Array.isArray(data.saved)) setSavedItems(data.saved)
+        if (Array.isArray(data.liked)) setLikedItems(data.liked)
+      }
+      hydrated.current = true
+    })
+  }, [])
+
+  // Write settings/profile through to MySQL after hydration (best-effort).
+  useEffect(() => {
+    if (!hydrated.current) return
+    saveSettings(uid.current, {
+      theme,
+      appLang: lang,
+      newsLang,
+      region: country.id,
+      notifications,
+      interests: [...interests],
+    })
+  }, [theme, lang, newsLang, country, notifications, interests])
 
   // ⌘K / Ctrl-K opens search (matches the visible kbd hint)
   useEffect(() => {
@@ -156,29 +201,39 @@ export default function App() {
     if (toastT.current) clearTimeout(toastT.current)
     toastT.current = setTimeout(() => setToastMsg(''), 2000)
   }
-  function toggleSave(id: string, silent?: boolean) {
-    setSavedSet((s) => {
-      const n = new Set(s)
-      if (n.has(id)) {
-        n.delete(id)
+  function toggleSave(a: Article, silent?: boolean) {
+    setSavedItems((list) => {
+      if (list.some((x) => x.id === a.id)) {
         if (!silent) toast(t('removedSaved'))
-      } else {
-        n.add(id)
-        toast(t('savedLater'))
+        removeItem(uid.current, 'saved', a.id)
+        return list.filter((x) => x.id !== a.id)
       }
+      toast(t('savedLater'))
+      saveItem(uid.current, 'saved', a)
+      return [a, ...list]
+    })
+  }
+  function toggleLike(a: Article) {
+    setLikedItems((list) => {
+      if (list.some((x) => x.id === a.id)) {
+        removeItem(uid.current, 'liked', a.id)
+        return list.filter((x) => x.id !== a.id)
+      }
+      toast(t('liked'))
+      saveItem(uid.current, 'liked', a)
+      return [a, ...list]
+    })
+  }
+  function toggleInterest(x: CatId) {
+    setInterests((s) => {
+      const n = new Set(s)
+      if (n.has(x)) n.delete(x)
+      else n.add(x)
       return n
     })
   }
-  function toggleLike(id: string) {
-    setLikedSet((s) => {
-      const n = new Set(s)
-      if (n.has(id)) n.delete(id)
-      else {
-        n.add(id)
-        toast(t('liked'))
-      }
-      return n
-    })
+  function toggleNotifications() {
+    setNotifications((v) => !v)
   }
   function share() {
     toast(t('linkCopied'))
@@ -214,15 +269,20 @@ export default function App() {
     cat,
     saved: savedSet,
     liked: likedSet,
+    savedList: savedItems,
     filtered,
     arts,
     scrollEl: scrollRef.current,
     lang,
     newsLang,
+    interests,
+    notifications,
     setLang,
     setNewsLang,
     toggleSave,
     toggleLike,
+    toggleInterest,
+    toggleNotifications,
     share,
     open,
     back,

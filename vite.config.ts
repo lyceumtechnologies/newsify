@@ -6,34 +6,21 @@ import type { ProxyOptions } from 'vite'
 // Two entry points: the showcase (index.html) and the standalone app (app.html).
 // The showcase iframes the app twice (?theme=light and ?theme=dark), mirroring
 // the original Claude Design prototype.
+//
+// In dev, /api (MySQL persistence) and /newsapi (NewsAPI, key injected) are
+// proxied to the Express API server (server/index.mjs) so the browser only ever
+// talks same-origin and no secrets reach the client bundle.
 export default defineConfig(({ mode }) => {
-  // Load ALL env vars (including non-VITE_ ones). NEWSAPI_KEY is used only here,
-  // server-side, so the key is never bundled into client JavaScript.
   const env = loadEnv(mode, process.cwd(), '')
-  const NEWSAPI_KEY = env.NEWSAPI_KEY || ''
-  const NEWSAPI_BASE = env.NEWSAPI_BASE_URL || 'https://newsapi.org/v2'
-  const base = new URL(NEWSAPI_BASE)
-
-  // Proxy `/newsapi/*` -> `<NEWSAPI_BASE>/*`, attaching the API key as a header.
-  const newsProxy: Record<string, ProxyOptions> = {
-    '/newsapi': {
-      target: base.origin,
-      changeOrigin: true,
-      secure: true,
-      rewrite: (p) => p.replace(/^\/newsapi/, base.pathname.replace(/\/$/, '')),
-      configure: (proxy) => {
-        proxy.on('proxyReq', (proxyReq) => {
-          if (NEWSAPI_KEY) proxyReq.setHeader('X-Api-Key', NEWSAPI_KEY)
-        })
-      },
-    },
-  }
+  const apiTarget = `http://localhost:${env.API_PORT || 8787}`
+  const toApi: ProxyOptions = { target: apiTarget, changeOrigin: true }
+  const proxy: Record<string, ProxyOptions> = { '/api': toApi, '/newsapi': toApi }
 
   return {
     plugins: [react()],
     base: './',
-    server: { proxy: newsProxy },
-    preview: { proxy: newsProxy },
+    server: { proxy },
+    preview: { proxy },
     build: {
       rollupOptions: {
         input: {

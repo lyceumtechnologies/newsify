@@ -5,18 +5,25 @@ A faster, friendlier way to read the world. A Gen-Z news-reader redesign: one ty
 filters, a swipeable brief mode, save-for-later, live tickers, an article reader, search, and
 full multilingual support (**English · اردو · العربية**) with RTL layout mirroring.
 
-This is a production **Vite + React + TypeScript** implementation of the prototype exported
-from [Claude Design](https://claude.ai/design). The original HTML/CSS/JS handoff bundle lives
-under [`project/`](./project) for reference; the source of truth is [`src/`](./src).
+A production **Vite + React + TypeScript** front end backed by an **Express + MySQL** API
+(real-time news via NewsAPI; profile, saved news, interests & settings persisted to the
+database). It implements the prototype exported from [Claude Design](https://claude.ai/design)
+— the original HTML/CSS/JS handoff bundle lives under [`project/`](./project) for reference;
+the source of truth is [`src/`](./src) and [`server/`](./server).
 
 ## Getting started
 
 ```bash
 npm install
-npm run dev        # start the dev server
-npm run build      # typecheck (tsc -b) + production build to dist/
-npm run preview    # serve the built output
+cp .env.example .env   # add your NewsAPI key + MySQL credentials
+npm run dev            # runs BOTH the Vite web server and the API server
+npm run build          # typecheck (tsc -b) + production build to dist/
+npm start              # production: serve dist/ + API from the Express server
 ```
+
+`npm run dev` starts two processes (via `concurrently`): the Vite dev server and the Express
+**API server** (`server/index.mjs`). Vite proxies `/api` (persistence) and `/newsapi` (news)
+to it, so the browser only ever talks same-origin and no secret reaches the client.
 
 Open the dev URL for the **showcase** (`index.html`) — the app running live inside a desktop
 browser frame (light) and a phone frame (dark), both fully interactive. The standalone app is
@@ -24,7 +31,11 @@ served at **`/app.html`** and accepts a `?theme=light` / `?theme=dark` override.
 
 ## What's inside
 
-Two entry points (see [`vite.config.ts`](./vite.config.ts)):
+Two client entry points (see [`vite.config.ts`](./vite.config.ts)) plus one API server:
+
+- **`server/index.mjs`** — Express + mysql2 API server. Owns the MySQL connection (auto-creates
+  its tables on first connect), exposes `/api/user/*` for persistence, and proxies `/newsapi/*`
+  to NewsAPI with the key injected server-side. In production it also serves the built `dist/`.
 
 - **`index.html` → `src/showcase/`** — the two-frame presentation page. It iframes the app
   twice (`app.html?theme=light` and `app.html?theme=dark`) so each frame is an isolated
@@ -39,6 +50,7 @@ Two entry points (see [`vite.config.ts`](./vite.config.ts)):
   | `icons.tsx` | 24×24 line-icon set |
   | `data.ts` | Countries, categories, and the demo-fallback articles |
   | `news.ts` | NewsAPI client — region/topic/language mapping, response → `Article`, graceful fallback |
+  | `store.ts` | Persistence client — talks to `/api`, best-effort with localStorage fallback |
   | `i18n.ts` | EN/UR/AR translations, RTL config, per-article localization |
   | `styles.css` | Design tokens (light + dark), all component styles, RTL script fonts |
 
@@ -70,10 +82,11 @@ cp .env.example .env      # then set NEWSAPI_KEY=<your key from newsapi.org/regi
 npm run dev
 ```
 
-**How the key stays safe.** The key is read **server-side only** by the Vite proxy in
-`vite.config.ts` — it is never prefixed with `VITE_`, never bundled into client JavaScript,
-and `.env` is git-ignored. The browser calls a relative `/newsapi/*` path; the dev/preview
-server forwards it to NewsAPI with the `X-Api-Key` header attached.
+**How the key stays safe.** The key is read **server-side only** by the API server
+(`server/index.mjs`) — never prefixed with `VITE_`, never bundled into client JavaScript, and
+`.env` is git-ignored. The browser calls a relative `/newsapi/*` path (proxied by Vite in dev,
+served directly by the API server in production), which forwards to NewsAPI with the
+`X-Api-Key` header attached.
 
 **Mapping** (`src/app/news.ts`):
 
@@ -85,15 +98,40 @@ server forwards it to NewsAPI with the `X-Api-Key` header attached.
 - Live articles carry their real **cover image** and a **“Read full article”** link to the
   source; the generated duotone art is the fallback when a story has no image.
 
-**Note on deployment.** NewsAPI's Developer plan only allows browser requests from
-`localhost`, and the proxy that hides the key runs in the Vite dev/preview server. To ship
-this as a static site, put the same one-line proxy behind a serverless function
-(e.g. a Vercel/Netlify function or a small Express route) that injects `X-Api-Key` and forwards
-to `https://newsapi.org/v2` — the client code needs no change (point `VITE_NEWS_PROXY` at it).
+**Note on deployment.** NewsAPI's Developer plan only allows browser requests from `localhost`;
+in production the API server proxies the calls so the browser never hits NewsAPI directly.
+Deploy the whole thing as a Node service (`npm run build && npm start`) — the Express server
+serves the built `dist/` and handles both `/api` and `/newsapi` on the same origin.
+
+## Data persistence (MySQL)
+
+The user's **profile, saved news, interests, and settings** (theme, app + news language,
+default region, notifications) are stored in **MySQL**. Works with any MySQL 8+; the schema is
+created automatically on first connect — no manual migration.
+
+**Setup:** fill the `DB_*` values in `.env` (see `.env.example`), then `npm run dev`. For a
+managed database like **DigitalOcean**, set `DB_SSL=true` and add your server's IP to the
+database's **Trusted Sources**, or the connection will time out.
+
+**How it works**
+
+- Identity is a per-device id (`crypto.randomUUID`, stored in `localStorage`) — no login yet, so
+  each device is its own "user". Dropping in real auth later means swapping that id for a
+  session's user id; the API and schema don't change.
+- Two tables: `users` (profile + settings + interests) and `collections` (saved & liked article
+  payloads — the full article is stored, so saved stories render even after the live feed moves on).
+- The client is **offline-first**: it reads/writes `localStorage` instantly and syncs to MySQL in
+  the background (`src/app/store.ts`). If the API or DB is unavailable, every call no-ops and the
+  app keeps working from `localStorage` — nothing blocks on the network.
+
+**API** (`server/index.mjs`): `GET/PUT /api/user/:id`,
+`PUT/DELETE /api/user/:id/collection/{saved|liked}/:articleId`, and `GET /api/health`
+(reports DB + news status).
 
 ## Notes
 
 - Without a `NEWSAPI_KEY` (or when offline / rate-limited / on a CORS-blocked domain), the app
   serves the bundled demo feed — realistic mock headlines with generated cover art.
+- Without a reachable database, profile/saved/settings persist to `localStorage` only (per device).
 - Fonts load from Google Fonts; in fully offline/air-gapped environments they fall back to
   `system-ui`.

@@ -139,14 +139,14 @@ export function Reader({ a, ctx }: { a: Article; ctx: Ctx }) {
         <button
           className="iconbtn"
           style={liked ? { color: 'var(--coral)' } : undefined}
-          onClick={() => ctx.toggleLike(a.id)}
+          onClick={() => ctx.toggleLike(a)}
         >
           {liked ? <Icon.HeartF size={18} /> : <Icon.Heart size={18} />}
         </button>
         <button
           className="iconbtn"
           style={saved ? { color: 'var(--coral)' } : undefined}
-          onClick={() => ctx.toggleSave(a.id)}
+          onClick={() => ctx.toggleSave(a)}
         >
           {saved ? <Icon.BookmarkF size={18} /> : <Icon.Bookmark size={18} />}
         </button>
@@ -258,7 +258,7 @@ export function SwipeMode({ ctx }: { ctx: Ctx }) {
 
   function advance(dir: number, save: boolean) {
     const a = deck[i]
-    if (save && a) ctx.toggleSave(a.id, true)
+    if (save && a) ctx.toggleSave(a, true)
     setDrag({ x: dir * 600, y: 0, active: false })
     setTimeout(() => {
       setDrag({ x: 0, y: 0, active: false })
@@ -408,7 +408,8 @@ export function SwipeMode({ ctx }: { ctx: Ctx }) {
 
 /* ---------------- SAVED ---------------- */
 export function Saved({ ctx }: { ctx: Ctx }) {
-  const list = ctx.arts.filter((a) => ctx.saved.has(a.id))
+  // Rendered from persisted payloads so saved stories survive feed changes & sessions.
+  const list = ctx.savedList
   return (
     <div className="fade">
       <h1 className="page-title">{t('saved')}</h1>
@@ -429,13 +430,7 @@ export function Saved({ ctx }: { ctx: Ctx }) {
 /* ---------------- PROFILE ---------------- */
 export function Profile({ ctx }: { ctx: Ctx }) {
   const interests: CatId[] = ['world', 'ai', 'climate', 'sport', 'biz', 'culture']
-  const [picked, setPicked] = useState<Set<CatId>>(new Set(['world', 'ai', 'climate']))
-  function toggle(x: CatId) {
-    const n = new Set(picked)
-    if (n.has(x)) n.delete(x)
-    else n.add(x)
-    setPicked(n)
-  }
+  const picked = ctx.interests
   const langChips = (cur: LangId, set: (l: LangId) => void) => (
     <div style={{ display: 'flex', gap: 6 }}>
       {I18N_LANGS.map((l) => (
@@ -479,7 +474,7 @@ export function Profile({ ctx }: { ctx: Ctx }) {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
           {interests.map((x) => (
-            <button key={x} className={'chip' + (picked.has(x) ? ' on' : '')} onClick={() => toggle(x)}>
+            <button key={x} className={'chip' + (picked.has(x) ? ' on' : '')} onClick={() => ctx.toggleInterest(x)}>
               {picked.has(x) && <Icon.Check size={14} />}
               {catLabel(x)}
             </button>
@@ -523,14 +518,36 @@ export function Profile({ ctx }: { ctx: Ctx }) {
         />
         <PrefRow
           label={t('dailyBrief')}
-          value={t('notifOn')}
+          value={ctx.notifications ? t('notifOn') : t('notifOff')}
           last
           control={
-            <div style={{ width: 46, height: 26, borderRadius: 99, background: 'var(--coral)', position: 'relative' }}>
+            <button
+              role="switch"
+              aria-checked={ctx.notifications}
+              onClick={ctx.toggleNotifications}
+              style={{
+                width: 46,
+                height: 26,
+                borderRadius: 99,
+                background: ctx.notifications ? 'var(--coral)' : 'var(--line)',
+                position: 'relative',
+                transition: 'background .18s var(--ease)',
+                padding: 0,
+              }}
+            >
               <div
-                style={{ position: 'absolute', top: 3, insetInlineEnd: 3, width: 20, height: 20, borderRadius: 99, background: '#fff' }}
+                style={{
+                  position: 'absolute',
+                  top: 3,
+                  insetInlineStart: ctx.notifications ? 23 : 3,
+                  width: 20,
+                  height: 20,
+                  borderRadius: 99,
+                  background: '#fff',
+                  transition: 'inset-inline-start .18s var(--ease)',
+                }}
               />
-            </div>
+            </button>
           }
         />
       </div>

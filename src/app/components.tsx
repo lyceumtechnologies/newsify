@@ -115,14 +115,14 @@ export function CardActions({ a, ctx, compact }: { a: Article; ctx: Ctx; compact
       <button
         className={'act' + (liked ? ' liked' : '')}
         title={t('likeT')}
-        onClick={() => ctx.toggleLike(a.id)}
+        onClick={() => ctx.toggleLike(a)}
       >
         {liked ? <Icon.HeartF size={17} /> : <Icon.Heart size={17} />}
       </button>
       <button
         className={'act' + (saved ? ' saved' : '')}
         title={saved ? t('savedT') : t('saveT')}
-        onClick={() => ctx.toggleSave(a.id)}
+        onClick={() => ctx.toggleSave(a)}
       >
         {saved ? <Icon.BookmarkF size={17} /> : <Icon.Bookmark size={17} />}
       </button>
@@ -256,7 +256,7 @@ export function Hero({ a, ctx }: { a: Article; ctx: Ctx }) {
             style={{ marginInlineStart: 'auto', display: 'flex', gap: 8 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button className="iconbtn" style={glassBtn} onClick={() => ctx.toggleSave(a.id)}>
+            <button className="iconbtn" style={glassBtn} onClick={() => ctx.toggleSave(a)}>
               {ctx.saved.has(a.id) ? <Icon.BookmarkF size={17} /> : <Icon.Bookmark size={17} />}
             </button>
             <button className="iconbtn" style={glassBtn} onClick={() => ctx.share(a)}>

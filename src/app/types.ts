@@ -67,15 +67,21 @@ export interface Ctx {
   cat: CatId
   saved: Set<string>
   liked: Set<string>
+  /** Saved articles (payloads), so the Saved screen persists across feeds/sessions. */
+  savedList: Article[]
   filtered: Article[]
   arts: Article[]
   scrollEl: HTMLElement | null
   lang: LangId
   newsLang: LangId
+  interests: Set<CatId>
+  notifications: boolean
   setLang: (l: LangId) => void
   setNewsLang: (l: LangId) => void
-  toggleSave: (id: string, silent?: boolean) => void
-  toggleLike: (id: string) => void
+  toggleSave: (a: Article, silent?: boolean) => void
+  toggleLike: (a: Article) => void
+  toggleInterest: (c: CatId) => void
+  toggleNotifications: () => void
   share: (a?: Article) => void
   open: (a: Article) => void
   back: () => void
