@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>newsify — redesign</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 20% -10%, #ececf4, transparent 60%),
+        radial-gradient(1000px 500px at 100% 0%, #f6efe9, transparent 55%),
+        #E9E7E2;
+      color: #14130F; min-height: 100vh; -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1560px; margin: 0 auto; padding: 46px 40px 90px; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; flex-wrap: wrap; margin-bottom: 40px; }
+    .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #8a8579; display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+    .brandmark { width: 30px; height: 30px; border-radius: 8px; background: #14130F; color: #E9E7E2; display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+    h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 800; letter-spacing: -.035em; line-height: 1.02; margin: 0; max-width: 18ch; text-wrap: balance; }
+    h1 .dot { color: #FF4536; }
+    .sub { font-size: 16px; line-height: 1.5; color: #57534a; max-width: 46ch; margin: 16px 0 0; }
+    .legend { display: flex; flex-direction: column; gap: 11px; }
+    .lrow { display: flex; align-items: center; gap: 11px; font-size: 14px; font-weight: 500; color: #3c3930; }
+    .lrow .k { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: #fff; border: 1px solid #dcd9d0; flex: none; }
+    .frames { display: flex; gap: 56px; align-items: flex-start; flex-wrap: wrap; }
+    .frame-label { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #2c2a22; margin: 0 0 16px; display: flex; align-items: center; gap: 9px; }
+    .frame-label .pill { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; }
+    .pill-light { background: #fff; border: 1px solid #dcd9d0; color: #6a665b; }
+    .pill-dark { background: #14130F; color: #E9E7E2; }
+    iframe { border: none; display: block; background: #0E0E0E; }
+    .hint { font-size: 12.5px; color: #8a8579; margin: 14px 0 0; max-width: 30ch; line-height: 1.5; }
+    #app { }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" src="app/browser-window.jsx"></script>
+  <script type="text/babel" src="app/ios-frame.jsx"></script>
+
+  <script type="text/babel">
+    const { createElement: h } = React;
+
+    function PhoneScreen() {
+      return h(IOSDevice, { width: 392, height: 848, dark: true },
+        h('div', { style: { height: '100%', display: 'flex', flexDirection: 'column', background: '#0E0E0E' } },
+          h('div', { style: { height: 52, flex: 'none' } }),
+          h('iframe', { src: 'app/newsify.html?theme=dark', title: 'newsify mobile',
+            style: { flex: 1, width: '100%', borderRadius: 0 } }),
+          h('div', { style: { height: 20, flex: 'none' } })
+        )
+      );
+    }
+
+    function App() {
+      const lrow = (k, t) => h('div', { className: 'lrow' }, h('div', { className: 'k' }, k), t);
+      return h('div', { className: 'wrap' },
+        h('div', { className: 'head' },
+          h('div', null,
+            h('div', { className: 'eyebrow' }, h('span', { className: 'brandmark' }, 'n'), 'newsify · redesign'),
+            h('h1', null, 'A faster, friendlier way to read the world', h('span', { className: 'dot' }, '.')),
+            h('p', { className: 'sub' }, 'One typeface (Outfit), a clean light + dark system, region and topic filters, a swipeable brief mode, save-for-later and live tickers \u2014 built to feel effortless. Both frames below are fully interactive.')
+          ),
+          h('div', { className: 'legend' },
+            lrow('\u2728', 'Single Outfit type system'),
+            lrow('\u25D0', 'Light + dark, auto-detected'),
+            lrow('\u21C4', 'Swipe-to-save brief mode'),
+            lrow('\u2691', 'World + country-wise feeds')
+          )
+        ),
+        h('div', { className: 'frames' },
+          h('div', null,
+            h('div', { className: 'frame-label' }, 'Desktop', h('span', { className: 'pill pill-light' }, 'Light')),
+            h(ChromeWindow, { width: 1080, height: 720, url: 'briefly.thelyceumgroup.org',
+              tabs: [{ title: 'newsify. \u2014 Latest news' }, { title: 'New Tab' }] },
+              h('iframe', { src: 'app/newsify.html?theme=light', title: 'newsify desktop',
+                style: { width: '100%', height: '100%' } })),
+            h('p', { className: 'hint' }, 'Resize, filter by region/topic, open a story, hit \u2318K to search.')
+          ),
+          h('div', null,
+            h('div', { className: 'frame-label' }, 'Mobile', h('span', { className: 'pill pill-dark' }, 'Dark')),
+            h(PhoneScreen, null),
+            h('p', { className: 'hint' }, 'Tap the \u26A1 in the dock to enter Swipe Mode \u2014 swipe right to save, left to skip.')
+          )
+        )
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('app'));
+    root.render(h(App));
+  </script>
+</body>
+</html>

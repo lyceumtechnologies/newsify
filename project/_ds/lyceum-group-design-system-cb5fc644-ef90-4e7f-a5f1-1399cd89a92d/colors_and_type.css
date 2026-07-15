@@ -1,0 +1,142 @@
+/* =====================================================================
+   THE LYCEUM GROUP · PlanIt — Colors & Type  (OXFORD ROYAL)
+   Foundations extract of the decided "Oxford Royal" theme.
+   Component classes live in oxford-royal.css — load that for full UI.
+   Palette derived from the Lyceum crest: royal navy + marigold gold.
+   ===================================================================== */
+
+/* ---- Webfonts -----------------------------------------------------
+   Inter (UI/body), Sora (display), JetBrains Mono (codes/times).
+   These are the theme's real faces — load before this file in <head>. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  /* ============ NEUTRALS / SURFACES ============ */
+  --bg:        #F4F6FB;   /* app background        */
+  --paper:     #F8FAFD;   /* sunken / hover fill   */
+  --surface:   #FFFFFF;   /* cards, inputs         */
+  --ink:       #182A52;   /* primary text          */
+  --ink-2:     #21458F;   /* secondary / headings  */
+  --mute:      #5C6A8C;   /* muted text            */
+  --mute-2:    #97A6C4;   /* faint text            */
+  --line:      #DAE2F1;   /* borders               */
+  --line-soft: #E9EEF8;   /* hairlines             */
+  --subtle:    #E3EAF6;   /* subtle fills          */
+
+  /* ============ PRIMARY · Oxford royal navy ============ */
+  --clay:      #21458F;   /* brand primary         */
+  --clay-2:    #16306A;   /* primary pressed/deep  */
+  --clay-soft: #AFC2E4;   /* soft tint border      */
+  --clay-tint: #E6EDFA;   /* tint background       */
+
+  /* ============ SECONDARY · Marigold gold (crest) ============ */
+  --sun:       #F2B233;
+  --sun-soft:  #F7DA93;
+  --sun-tint:  #FDF1D6;
+
+  /* ============ SUCCESS · Teal ============ */
+  --sage:      #2DB3A6;
+  --sage-soft: #B6E6E1;
+  --sage-tint: #E0F4F1;
+
+  /* ============ SUPPORT · Sky ============ */
+  --sky:       #4A90C2;
+  --sky-soft:  #CFE3F0;
+  --sky-tint:  #E5F0F8;
+
+  /* ============ ALERT · Rose ============ */
+  --rose:      #D64545;
+  --rose-soft: #F4CFCF;
+
+  /* ============ SEMANTIC ============ */
+  --ok:   #2DB3A6;
+  --warn: #E0A82E;
+  --err:  #D64545;
+
+  /* ============ SUBJECT SWATCHES (planner colour-coding) ============ */
+  --sub-eng:#2B6CB0; --sub-mat:#7C3AED; --sub-sci:#2C8F89; --sub-soc:#E0A82E;
+  --sub-urd:#C95D6B; --sub-isl:#1E7A6B; --sub-art:#9D4EDD; --sub-pe:#F08C3A;
+  --sub-com:#3D7BC9;
+
+  /* ============ FOREGROUND / BACKGROUND ROLES (aliases) ============ */
+  --fg-1: var(--ink);
+  --fg-2: var(--mute);
+  --fg-3: var(--mute-2);
+  --fg-on-clay: #FFFFFF;
+  --fg-on-sun:  #16306A;
+  --bg-1: var(--surface);
+  --bg-2: var(--paper);
+  --bg-3: var(--clay-tint);
+  --border-1: var(--line);
+  --border-2: var(--clay-soft);
+  --link: var(--clay);
+  --link-hover: var(--clay-2);
+
+  /* ============ TYPE FAMILIES ============ */
+  --font-body:  'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: 'Sora', 'Inter', ui-sans-serif, sans-serif;   /* display face */
+  --font-mono:  'JetBrains Mono', ui-monospace, monospace;
+  --font-display: var(--font-serif);   /* friendly alias */
+
+  /* ============ TYPE SCALE ============ */
+  /* h1 28 / h2 20 / h3 15 in the app. Display (Sora) scales up to 32 for hero. */
+  --text-xs:   0.6875rem;  /* 11 — uppercase labels, pills */
+  --text-sm:   0.8125rem;  /* 13 — table/body small */
+  --text-base: 0.875rem;   /* 14 — body */
+  --text-md:   0.9375rem;  /* 15 — h3 */
+  --text-lg:   1.25rem;    /* 20 — h2 */
+  --text-xl:   1.5rem;     /* 24 — display sm */
+  --text-2xl:  1.75rem;    /* 28 — h1 */
+  --text-3xl:  2rem;       /* 32 — display lg */
+  --text-4xl:  2.75rem;    /* 44 — marketing hero */
+  --text-5xl:  3.5rem;     /* 56 */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.6;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-label: 0.08em;   /* uppercase field labels */
+  --tracking-caps: 0.1em;     /* section eyebrows */
+
+  /* ============ RADII ============ */
+  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-2xl:28px;
+  --radius-pill: 999px;
+
+  /* ============ SHADOWS (royal-navy based) ============ */
+  --shadow-sm:0 1px 0 rgba(22,48,106,.04), 0 1px 2px rgba(22,48,106,.06);
+  --shadow-md:0 1px 0 rgba(22,48,106,.04), 0 4px 16px rgba(22,48,106,.08);
+  --shadow-lg:0 1px 0 rgba(22,48,106,.04), 0 16px 40px rgba(22,48,106,.14);
+
+  /* ============ SPACING (4-pt base, matching the app) ============ */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-7: 32px; --space-8: 48px; --space-9: 64px;
+
+  /* ============ MOTION (restrained — .12–.15s) ============ */
+  --ease-standard: cubic-bezier(.4,0,.2,1);
+  --ease-out: cubic-bezier(.16,1,.3,1);
+  --dur-fast: 120ms;
+  --dur-base: 150ms;
+  --dur-slow: 240ms;
+
+  /* signature AI gradient */
+  --ai-grad: linear-gradient(135deg, #E6EDFA 0%, #E0F4F1 50%, #FDF1D6 100%);
+  /* signature sidebar gradient */
+  --royal-grad: linear-gradient(180deg, #21458F 0%, #16306A 100%);
+}
+
+/* =====================================================================
+   SEMANTIC TYPE HELPERS (optional — oxford-royal.css covers h1–h3/.display)
+   ===================================================================== */
+.ly-display { font-family: var(--font-serif); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; color: var(--ink); }
+.ly-h1 { font-family: var(--font-body); font-weight: 700; font-size: var(--text-2xl); letter-spacing: -.02em; line-height: 1.15; color: var(--ink); }
+.ly-h2 { font-family: var(--font-body); font-weight: 700; font-size: var(--text-lg); letter-spacing: -.02em; line-height: 1.15; color: var(--ink); }
+.ly-h3 { font-family: var(--font-body); font-weight: 600; font-size: var(--text-md); letter-spacing: -.01em; color: var(--ink); }
+.ly-eyebrow { font-family: var(--font-body); font-weight: 600; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--mute); }
+.ly-body { font-family: var(--font-body); font-size: var(--text-base); line-height: var(--leading-normal); color: var(--ink); }
+.ly-small { font-family: var(--font-body); font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--mute); }
+.ly-mono { font-family: var(--font-mono); }
+.ly-link { color: var(--link); font-weight: 600; text-decoration: none; }
+.ly-link:hover { color: var(--link-hover); text-decoration: underline; }

@@ -1,0 +1,162 @@
+/* ============================================================================
+   OXFORD ROYAL — PlanIt / The Lyceum Group design theme
+   Portable token + component sheet. Drop into any project:
+     <link rel="stylesheet" href="oxford-royal.css">
+   Fonts (load in <head> before this file):
+     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+   Palette is derived from the Lyceum crest: royal navy + marigold gold.
+   ========================================================================== */
+
+:root{
+  /* ---- Neutrals / surfaces ---- */
+  --bg:#F4F6FB;          /* app background        */
+  --paper:#F8FAFD;       /* sunken / hover fill   */
+  --surface:#FFFFFF;     /* cards, inputs         */
+  --ink:#182A52;         /* primary text          */
+  --ink-2:#21458F;       /* secondary / headings  */
+  --mute:#5C6A8C;        /* muted text            */
+  --mute-2:#97A6C4;      /* faint text            */
+  --line:#DAE2F1;        /* borders               */
+  --line-soft:#E9EEF8;   /* hairlines             */
+  --subtle:#E3EAF6;      /* subtle fills          */
+
+  /* ---- PRIMARY · Oxford royal navy ---- */
+  --clay:#21458F;        /* brand primary         */
+  --clay-2:#16306A;      /* primary pressed/deep  */
+  --clay-soft:#AFC2E4;   /* soft tint border      */
+  --clay-tint:#E6EDFA;   /* tint background       */
+
+  /* ---- SECONDARY · Marigold gold (crest) ---- */
+  --sun:#F2B233;
+  --sun-soft:#F7DA93;
+  --sun-tint:#FDF1D6;
+
+  /* ---- SUCCESS · Teal ---- */
+  --sage:#2DB3A6;
+  --sage-soft:#B6E6E1;
+  --sage-tint:#E0F4F1;
+
+  /* ---- Support · Sky ---- */
+  --sky:#4A90C2;
+  --sky-soft:#CFE3F0;
+  --sky-tint:#E5F0F8;
+
+  /* ---- Alert · Rose ---- */
+  --rose:#D64545;
+  --rose-soft:#F4CFCF;
+
+  /* ---- Semantic ---- */
+  --ok:#2DB3A6;
+  --warn:#E0A82E;
+  --err:#D64545;
+
+  /* ---- Radii ---- */
+  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-2xl:28px;
+
+  /* ---- Shadows (royal-navy based) ---- */
+  --shadow-sm:0 1px 0 rgba(22,48,106,.04), 0 1px 2px rgba(22,48,106,.06);
+  --shadow-md:0 1px 0 rgba(22,48,106,.04), 0 4px 16px rgba(22,48,106,.08);
+  --shadow-lg:0 1px 0 rgba(22,48,106,.04), 0 16px 40px rgba(22,48,106,.14);
+
+  /* ---- Type ---- */
+  --font-body:'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif:'Sora', 'Inter', ui-sans-serif, sans-serif;   /* display face   */
+  --font-mono:'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font-family:inherit}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--clay-soft);color:var(--ink)}
+
+h1,h2,h3,h4{font-family:var(--font-body);letter-spacing:-.02em;margin:0;line-height:1.15}
+h1{font-size:28px;font-weight:700}
+h2{font-size:20px;font-weight:700}
+h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.display{font-family:var(--font-serif);font-weight:600;letter-spacing:-.02em}
+.mono{font-family:var(--font-mono)}
+.muted{color:var(--mute)}
+
+/* ---------- Card ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.card.flat{box-shadow:none}
+.card .card-h{padding:16px 20px 12px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card .card-b{padding:16px 20px}
+
+/* ---------- Pills ---------- */
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600;line-height:1.4;letter-spacing:.01em;white-space:nowrap}
+.pill .pdot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.clay{background:var(--clay-tint);color:var(--clay-2)}
+.pill.sage{background:var(--sage-tint);color:#2C5A52}
+.pill.sun{background:var(--sun-tint);color:#7C5A12}
+.pill.sky{background:var(--sky-tint);color:#385368}
+.pill.rose{background:var(--rose-soft);color:#763142}
+.pill.line{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.pill.solid-clay{background:var(--clay);color:#fff}
+.pill.solid-ink{background:var(--ink);color:#fff}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:13px;padding:8px 16px;cursor:pointer;line-height:1.2;font-family:inherit;transition:background .15s, border .15s, transform .05s;white-space:nowrap}
+.btn:hover{background:var(--paper)}
+.btn:active{transform:translateY(1px)}
+.btn.primary,.btn.clay{background:var(--clay);border-color:var(--clay);color:#fff}
+.btn.primary:hover,.btn.clay:hover{background:var(--clay-2);border-color:var(--clay-2)}
+.btn.gold{background:var(--sun);border-color:var(--sun);color:#16306A}
+.btn.gold:hover{background:#E5A526;border-color:#E5A526}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--paper)}
+.btn.sm{padding:6px 12px;font-size:12px}
+.btn.icon{padding:0;width:34px;height:34px}
+.btn.icon.sm{width:28px;height:28px}
+
+/* ---------- Inputs ---------- */
+.input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;font:inherit;font-size:13.5px;color:var(--ink);outline:none}
+.input:focus{border-color:var(--clay);box-shadow:0 0 0 3px var(--clay-tint)}
+.textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;color:var(--ink);outline:none;resize:vertical;min-height:60px;line-height:1.5}
+.textarea:focus{border-color:var(--clay);box-shadow:0 0 0 3px var(--clay-tint)}
+.field-label{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;display:block}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;align-items:center;gap:2px;background:var(--paper);border:1px solid var(--line);padding:3px;border-radius:12px;width:fit-content}
+.tabs button{background:transparent;border:0;padding:6px 14px;border-radius:9px;font:inherit;font-size:12.5px;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+
+/* ---------- Avatars ---------- */
+.av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;color:#fff;flex-shrink:0;font-family:inherit;letter-spacing:.01em}
+.av.sm{width:24px;height:24px;font-size:10.5px}
+.av.lg{width:44px;height:44px;font-size:14.5px}
+.av.xl{width:56px;height:56px;font-size:18px}
+
+/* ---------- Progress bar ---------- */
+.bar{height:6px;border-radius:999px;background:var(--line-soft);overflow:hidden;position:relative}
+.bar > i{display:block;height:100%;border-radius:999px;background:var(--sage)}
+
+/* ---------- Layout helpers ---------- */
+.grid{display:grid;gap:16px}
+.row{display:flex;gap:12px;align-items:center}
+.col{display:flex;flex-direction:column;gap:12px}
+
+/* ---------- Table ---------- */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tbl thead th{text-align:left;font-weight:600;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--paper)}
+.tbl tbody td{padding:14px 16px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.tbl tbody tr:hover td{background:var(--paper)}
+.tbl tbody tr:last-child td{border-bottom:0}
+
+/* ---------- Misc ---------- */
+.divider{height:1px;background:var(--line-soft);margin:14px 0}
+.kbd{font:11px/1 var(--font-mono);background:var(--paper);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:var(--mute)}
+.ai-grad{background:linear-gradient(135deg, #E6EDFA 0%, #E0F4F1 50%, #FDF1D6 100%)}
+
+/* ---------- Sidebar (navigation chrome) ----------
+   The signature royal gradient + gold crest treatment. */
+.sidebar{background:linear-gradient(180deg, #21458F 0%, #16306A 100%);color:#E6EDF6}
+.sb-mark{width:40px;height:40px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;padding:3px;flex-shrink:0;box-shadow:0 4px 12px rgba(22,48,106,.35)}
+.sb-mark img{width:100%;height:100%;object-fit:contain;display:block}
+.sb-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;color:#C7D4E8;font-size:13.5px;font-weight:500;transition:background .15s,color .15s}
+.sb-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.sb-item.active{background:rgba(255,255,255,.12);color:#fff}
+.sb-item.active .sb-ic{color:#F7DA93}
+.sb-badge{background:var(--sun);color:#16306A;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;min-width:18px;text-align:center}
