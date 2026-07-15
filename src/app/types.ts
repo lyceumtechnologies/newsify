@@ -48,6 +48,10 @@ export interface Article {
   t: string
   live?: boolean
   hot?: boolean
+  /** Real cover image (from a live news source); falls back to generated art when absent. */
+  image?: string
+  /** Canonical link to the full story on the source site (live articles only). */
+  url?: string
 }
 
 export interface Lang {

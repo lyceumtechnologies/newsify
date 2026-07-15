@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from
 import type { Article, CatId, Ctx, IconName, LangId } from './types'
 import { Icon } from './icons'
 import { I18N_LANGS, catLabel, countryName, paraT, t, tf, tList } from './i18n'
-import { ArtPlaceholder, Avatar, Hero, ListCard, Tag, TallCard } from './components'
+import { Art, Avatar, Hero, ListCard, Tag, TallCard } from './components'
 
 /* ---------------- FEED ---------------- */
 export function Feed({ ctx }: { ctx: Ctx }) {
@@ -82,7 +82,7 @@ export function Rail({ ctx }: { ctx: Ctx }) {
           {live.map((a) => (
             <div className="live-row" key={a.id} onClick={() => ctx.open(a)}>
               <div className="thumb">
-                <ArtPlaceholder a={a} />
+                <Art a={a} />
               </div>
               <h4 dir="auto" className="atx">
                 {a.title}
@@ -173,7 +173,7 @@ export function Reader({ a, ctx }: { a: Article; ctx: Ctx }) {
           {a.summary}
         </p>
         <div className="reader-hero">
-          <ArtPlaceholder a={a} big />
+          <Art a={a} big />
         </div>
         <div className="byline">
           <Avatar name={a.src} size={42} />
@@ -188,22 +188,48 @@ export function Reader({ a, ctx }: { a: Article; ctx: Ctx }) {
           </button>
         </div>
         <div className="prose">
-          <p dir="auto" className="atx">
-            {a.body[0]}
-          </p>
-          <p className="pull atx" dir="auto">
-            {'“' + a.summary + '”'}
-          </p>
-          <p dir="auto" className="atx">
-            {a.body[1]}
-          </p>
-          <h3>{t('whatNext')}</h3>
-          <p dir="auto" className="atx">
-            {a.body[2]}
-          </p>
-          <p dir="auto" className="atx">
-            {paraT(a.id.charCodeAt(1) + 4)}
-          </p>
+          {a.body[0] && (
+            <p dir="auto" className="atx">
+              {a.body[0]}
+            </p>
+          )}
+          {a.summary && (
+            <p className="pull atx" dir="auto">
+              {'“' + a.summary + '”'}
+            </p>
+          )}
+          {a.body[1] && (
+            <p dir="auto" className="atx">
+              {a.body[1]}
+            </p>
+          )}
+          {a.url ? (
+            // Live article: link out to the source rather than fabricating filler copy.
+            <p style={{ margin: '4px 0 0' }}>
+              <a
+                className="btn-coral"
+                href={a.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {t('readFull')}
+                <Icon.Share size={15} />
+              </a>
+            </p>
+          ) : (
+            <>
+              {a.body[2] && <h3>{t('whatNext')}</h3>}
+              {a.body[2] && (
+                <p dir="auto" className="atx">
+                  {a.body[2]}
+                </p>
+              )}
+              <p dir="auto" className="atx">
+                {paraT(a.id.charCodeAt(1) + 4)}
+              </p>
+            </>
+          )}
         </div>
         {related.length > 0 && (
           <div style={{ marginTop: 36 }}>
@@ -298,7 +324,7 @@ export function SwipeMode({ ctx }: { ctx: Ctx }) {
                 style={{ transform: 'scale(.94) translateY(14px)', filter: 'brightness(.96)', zIndex: 1 }}
               >
                 <div className="art">
-                  <ArtPlaceholder a={next} big />
+                  <Art a={next} big />
                 </div>
                 <div className="sbody">
                   <Tag cat={next.cat} />
@@ -334,7 +360,7 @@ export function SwipeMode({ ctx }: { ctx: Ctx }) {
                     {t('live')}
                   </span>
                 )}
-                <ArtPlaceholder a={a} big />
+                <Art a={a} big />
               </div>
               <div className="sbody">
                 <Tag cat={a.cat} />
@@ -609,7 +635,7 @@ export function SearchOverlay({ ctx }: { ctx: Ctx }) {
                 }}
               >
                 <div className="thumb">
-                  <ArtPlaceholder a={a} />
+                  <Art a={a} />
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div dir="auto" className="atx" style={ellipsis}>

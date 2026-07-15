@@ -15,6 +15,7 @@ import {
 } from './i18n'
 import { Avatar, Logo, Toast } from './components'
 import { Feed, Profile, Rail, Reader, Saved, SearchOverlay, SwipeMode } from './screens'
+import { fetchNews } from './news'
 
 function load<T>(k: string, def: T): T {
   try {
@@ -89,6 +90,8 @@ export default function App() {
   const [search, setSearch] = useState(false)
   const [langMenu, setLangMenu] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
+  const [liveArts, setLiveArts] = useState<Article[] | null>(null)
+  const [newsLoading, setNewsLoading] = useState(false)
   const scrollRef = useRef<HTMLElement>(null)
   const toastT = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -132,6 +135,22 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // Real-time news: refetch when region / category / news-language change.
+  // On any failure (blocked host, CORS, rate-limit, offline) fetchNews returns
+  // null and we fall back to the built-in demo feed — the UI never breaks.
+  useEffect(() => {
+    let cancelled = false
+    setNewsLoading(true)
+    fetchNews({ region: country.id, cat, lang: newsLang }).then((res) => {
+      if (cancelled) return
+      setLiveArts(res)
+      setNewsLoading(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [country, cat, newsLang])
+
   function toast(msg: string) {
     setToastMsg(msg)
     if (toastT.current) clearTimeout(toastT.current)
@@ -173,18 +192,21 @@ export default function App() {
     setArticle(null)
   }
 
-  // localized articles (news language)
-  const arts = useMemo(() => ARTICLES.map(locArticle), [newsLang])
+  // Demo feed (localized to the news language), used until/unless live news loads.
+  const mockArts = useMemo(() => ARTICLES.map(locArticle), [newsLang])
+  const usingLive = liveArts !== null
+  const arts = usingLive ? liveArts : mockArts
 
-  const filtered = useMemo(
-    () =>
-      arts.filter((a) => {
-        const okC = country.id === 'world' ? true : a.country.includes(country.id)
-        const okCat = cat === 'all' ? true : cat === 'trend' ? !!a.hot : a.cat === cat
-        return okC && okCat
-      }),
-    [arts, country, cat],
-  )
+  // Live results already arrive filtered by region + category (server-side);
+  // the demo feed is filtered client-side.
+  const filtered = useMemo(() => {
+    if (usingLive && liveArts) return liveArts
+    return mockArts.filter((a) => {
+      const okC = country.id === 'world' ? true : a.country.includes(country.id)
+      const okCat = cat === 'all' ? true : cat === 'trend' ? !!a.hot : a.cat === cat
+      return okC && okCat
+    })
+  }, [usingLive, liveArts, mockArts, country, cat])
 
   const ctx: Ctx = {
     theme,
@@ -315,6 +337,10 @@ export default function App() {
                 <Icon.Pin size={14} />
                 {t('region') + ' · '}
                 <span style={{ color: 'var(--ink)', marginInlineStart: 4 }}>{countryName(country.id)}</span>
+                <span className={'feed-status' + (newsLoading ? ' syncing' : usingLive ? ' live' : '')}>
+                  <span className="feed-dot" />
+                  {newsLoading ? t('syncing') : usingLive ? t('liveFeed') : t('demoFeed')}
+                </span>
               </div>
               <div className="chiprow noscroll" style={{ marginBottom: 14 }}>
                 {COUNTRIES.map((co) => (

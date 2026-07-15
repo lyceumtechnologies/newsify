@@ -1,4 +1,5 @@
 /* ============ newsify — shared components ============ */
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Article, Ctx } from './types'
 import { CAT_META } from './data'
@@ -45,6 +46,24 @@ export function ArtPlaceholder({ a, big }: { a: Article; big?: boolean }) {
       <div className="wm">newsify</div>
     </div>
   )
+}
+
+/* Cover art: real thumbnail from a live source when available, else generated art. */
+export function Art({ a, big }: { a: Article; big?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (a.image && !failed) {
+    return (
+      <img
+        className="art-img"
+        src={a.image}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    )
+  }
+  return <ArtPlaceholder a={a} big={big} />
 }
 
 export function Tag({ cat }: { cat: string }) {
@@ -146,7 +165,7 @@ export function ListCard({ a, ctx }: { a: Article; ctx: Ctx }) {
             {t('live')}
           </span>
         )}
-        <ArtPlaceholder a={a} />
+        <Art a={a} />
       </div>
       <div className="cbody">
         <Tag cat={a.cat} />
@@ -173,7 +192,7 @@ export function TallCard({ a, ctx }: { a: Article; ctx: Ctx }) {
             {t('live')}
           </span>
         )}
-        <ArtPlaceholder a={a} />
+        <Art a={a} />
       </div>
       <div className="cbody">
         <Tag cat={a.cat} />
@@ -202,7 +221,7 @@ export function Hero({ a, ctx }: { a: Article; ctx: Ctx }) {
   return (
     <article className="hero fade" onClick={() => ctx.open(a)}>
       <div className="art">
-        <ArtPlaceholder a={a} big />
+        <Art a={a} big />
       </div>
       <div className="scrim" />
       <div className="body">

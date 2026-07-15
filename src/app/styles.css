@@ -259,6 +259,22 @@ a { color: inherit; text-decoration: none; }
 .act.saved { color: var(--coral); }
 .act.liked { color: var(--coral); }
 
+/* real cover image (live news) */
+.art-img { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--bg-2); }
+
+/* live / demo feed status pill (in the region eyebrow) */
+.feed-status {
+  display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 10px;
+  padding: 2px 9px; border-radius: var(--pill); font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.feed-status .feed-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--muted-2); flex: none; }
+.feed-status.live { color: var(--c-sport); border-color: color-mix(in srgb, var(--c-sport) 40%, var(--line)); }
+.feed-status.live .feed-dot { background: var(--c-sport); }
+.feed-status.syncing { color: var(--coral); }
+.feed-status.syncing .feed-dot { background: var(--coral); animation: pulse 1.1s infinite; }
+
 /* placeholder art */
 .art-ph { width: 100%; height: 100%; position: relative; overflow: hidden; }
 .art-ph .glow { position: absolute; width: 130%; height: 130%; top: -15%; left: -15%; filter: blur(0px); }
