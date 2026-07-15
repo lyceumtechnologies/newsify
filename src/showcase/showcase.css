@@ -1,0 +1,30 @@
+/* ============ newsify — redesign showcase ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: 'Outfit', system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, #ececf4, transparent 60%),
+    radial-gradient(1000px 500px at 100% 0%, #f6efe9, transparent 55%),
+    #E9E7E2;
+  color: #14130F;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1560px; margin: 0 auto; padding: 46px 40px 90px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; flex-wrap: wrap; margin-bottom: 40px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #8a8579; display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+.brandmark { width: 30px; height: 30px; border-radius: 8px; background: #14130F; color: #E9E7E2; display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 800; letter-spacing: -.035em; line-height: 1.02; margin: 0; max-width: 18ch; text-wrap: balance; }
+h1 .dot { color: #FF4536; }
+.sub { font-size: 16px; line-height: 1.5; color: #57534a; max-width: 46ch; margin: 16px 0 0; }
+.legend { display: flex; flex-direction: column; gap: 11px; }
+.lrow { display: flex; align-items: center; gap: 11px; font-size: 14px; font-weight: 500; color: #3c3930; }
+.lrow .k { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: #fff; border: 1px solid #dcd9d0; flex: none; }
+.frames { display: flex; gap: 56px; align-items: flex-start; flex-wrap: wrap; }
+.frame-label { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #2c2a22; margin: 0 0 16px; display: flex; align-items: center; gap: 9px; }
+.frame-label .pill { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; }
+.pill-light { background: #fff; border: 1px solid #dcd9d0; color: #6a665b; }
+.pill-dark { background: #14130F; color: #E9E7E2; }
+iframe { border: none; display: block; background: #0E0E0E; }
+.hint { font-size: 12.5px; color: #8a8579; margin: 14px 0 0; max-width: 30ch; line-height: 1.5; }

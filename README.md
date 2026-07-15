@@ -1,25 +1,63 @@
-# CODING AGENTS: READ THIS FIRST
+# newsify — redesign
 
-This is a **handoff bundle** from Claude Design (claude.ai/design).
+A faster, friendlier way to read the world. A Gen-Z news-reader redesign: one typeface
+(Outfit), a clean light + dark system that auto-detects the OS preference, region and topic
+filters, a swipeable brief mode, save-for-later, live tickers, an article reader, search, and
+full multilingual support (**English · اردو · العربية**) with RTL layout mirroring.
 
-A user mocked up designs in HTML/CSS/JS using an AI design tool, then exported this bundle so a coding agent can implement the designs for real.
+This is a production **Vite + React + TypeScript** implementation of the prototype exported
+from [Claude Design](https://claude.ai/design). The original HTML/CSS/JS handoff bundle lives
+under [`project/`](./project) for reference; the source of truth is [`src/`](./src).
 
-## What you should do — IMPORTANT
+## Getting started
 
-**Read the chat transcripts first.** There are 2 chat transcript(s) in `chats/`. The transcripts show the full back-and-forth between the user and the design assistant — they tell you **what the user actually wants** and **where they landed** after iterating. Don't skip them. The final HTML files are the output, but the chat is where the intent lives.
+```bash
+npm install
+npm run dev        # start the dev server
+npm run build      # typecheck (tsc -b) + production build to dist/
+npm run preview    # serve the built output
+```
 
-**Read `project/Newsify Redesign.html` in full.** The user had this file open when they triggered the handoff, so it's almost certainly the primary design they want built. Read it top to bottom — don't skim. Then **follow its imports**: open every file it pulls in (shared components, CSS, scripts) so you understand how the pieces fit together before you start implementing.
+Open the dev URL for the **showcase** (`index.html`) — the app running live inside a desktop
+browser frame (light) and a phone frame (dark), both fully interactive. The standalone app is
+served at **`/app.html`** and accepts a `?theme=light` / `?theme=dark` override.
 
-**If anything is ambiguous, ask the user to confirm before you start implementing.** It's much cheaper to clarify scope up front than to build the wrong thing.
+## What's inside
 
-## About the design files
+Two entry points (see [`vite.config.ts`](./vite.config.ts)):
 
-The design medium is **HTML/CSS/JS** — these are prototypes, not production code. Your job is to **recreate them pixel-perfectly** in whatever technology makes sense for the target codebase (React, Vue, native, whatever fits). Match the visual output; don't copy the prototype's internal structure unless it happens to fit.
+- **`index.html` → `src/showcase/`** — the two-frame presentation page. It iframes the app
+  twice (`app.html?theme=light` and `app.html?theme=dark`) so each frame is an isolated
+  document with its own theme. `BrowserWindow.tsx` and `IOSFrame.tsx` are dependency-free,
+  inline-styled Chrome + iOS device chrome.
+- **`app.html` → `src/app/`** — the newsify app itself:
+  | File | Responsibility |
+  | --- | --- |
+  | `App.tsx` | State, routing between views, theme/lang persistence, top bar, ticker, bottom nav, overlays |
+  | `screens.tsx` | Feed, right rail, reader, swipe mode, saved, profile, search |
+  | `components.tsx` | Cards, hero, tags, avatar, placeholder art, toast |
+  | `icons.tsx` | 24×24 line-icon set |
+  | `data.ts` | Countries, categories, and mock articles |
+  | `i18n.ts` | EN/UR/AR translations, RTL config, per-article localization |
+  | `styles.css` | Design tokens (light + dark), all component styles, RTL script fonts |
 
-**Don't render these files in a browser or take screenshots unless the user asks you to.** Everything you need — dimensions, colors, layout rules — is spelled out in the source. Read the HTML and CSS directly; a screenshot won't tell you anything they don't.
+## Features
 
-## Bundle contents
+- **One type system** — Outfit (300–800) throughout; Noto Nastaliq Urdu / Noto Naskh Arabic
+  for localized copy.
+- **Light + dark** — auto-detected from the OS on first load, toggled in the header, persisted
+  to `localStorage`.
+- **Two independent language controls** — app (UI chrome, with full RTL mirroring for Urdu &
+  Arabic) and news (feed content), both persisted.
+- **Region + topic filters**, a breaking-news ticker, ⌘K / Ctrl-K search, save & like,
+  an article reader with scroll progress, and a Tinder-style **Swipe Mode** (swipe right to
+  save, left to skip).
+- **Responsive** — desktop gets a top bar + trending/live right rail; mobile gets a bottom
+  dock with a swipe FAB.
 
-- `README.md` — this file
-- `chats/` — conversation transcripts (read these!)
-- `project/` — the `newsify` project files (HTML prototypes, assets, components)
+## Notes
+
+- News content is realistic **mock data** (no live feed) — wiring a real news API is the
+  natural next step. Cover images are generated placeholder art keyed to each topic.
+- Fonts load from Google Fonts; in fully offline/air-gapped environments they fall back to
+  `system-ui`.
