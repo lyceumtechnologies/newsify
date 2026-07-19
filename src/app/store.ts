@@ -29,14 +29,15 @@ export function getUserId(): string {
 
 export interface RemoteUser {
   id: string
-  name: string
-  handle: string
+  name: string | null
+  handle: string | null
   theme: Theme | null
   app_lang: LangId | null
   news_lang: LangId | null
   region: CountryId | null
   notifications: number
   interests: CatId[]
+  streak: number
 }
 
 export interface RemoteState {
@@ -47,6 +48,7 @@ export interface RemoteState {
 
 export interface SettingsPatch {
   name?: string
+  handle?: string
   theme?: Theme
   appLang?: LangId
   newsLang?: LangId
@@ -78,6 +80,11 @@ export function saveSettings(id: string, patch: SettingsPatch): Promise<unknown>
   return req(`/user/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) })
 }
 
+/** Record an app open; returns the updated day streak (or null if unavailable). */
+export function visit(id: string): Promise<{ streak: number } | null> {
+  return req<{ streak: number }>(`/user/${encodeURIComponent(id)}/visit`, { method: 'POST' })
+}
+
 /** Add/replace an article in a collection. */
 export function saveItem(id: string, kind: 'saved' | 'liked', article: Article): Promise<unknown> {
   return req(`/user/${encodeURIComponent(id)}/collection/${kind}/${encodeURIComponent(article.id)}`, {
@@ -91,4 +98,83 @@ export function removeItem(id: string, kind: 'saved' | 'liked', articleId: strin
   return req(`/user/${encodeURIComponent(id)}/collection/${kind}/${encodeURIComponent(articleId)}`, {
     method: 'DELETE',
   })
+}
+
+/** A breaking-news alert (generated server-side from live headlines). */
+export interface Alert {
+  key: string
+  title: string
+  source: string | null
+  url: string | null
+  image?: string | null
+  cat?: string | null
+  /** ISO / datetime string of when the story was published (or created). */
+  at: string | null
+  read: boolean
+}
+
+export interface AlertsResponse {
+  alerts: Alert[]
+  unread: number
+}
+
+/** Fetch (and server-side refresh) the user's alerts, or null if unavailable. */
+export function loadAlerts(id: string): Promise<AlertsResponse | null> {
+  return req<AlertsResponse>(`/user/${encodeURIComponent(id)}/alerts`)
+}
+
+/** Mark alerts read — all of them, or just the given keys. */
+export function markAlertsRead(id: string, keys?: string[]): Promise<unknown> {
+  return req(`/user/${encodeURIComponent(id)}/alerts/read`, {
+    method: 'POST',
+    body: JSON.stringify(keys ? { keys } : {}),
+  })
+}
+
+/* ---------------- accounts (email + password) ---------------- */
+
+export interface Account {
+  token: string
+  userId: string
+  email: string
+  name: string | null
+}
+
+export interface AuthResult {
+  ok: boolean
+  account?: Account
+  /** 'email_taken' | 'invalid_credentials' | 'invalid_input' | 'offline' | 'error' */
+  error?: string
+}
+
+async function authPost(path: string, body: unknown): Promise<AuthResult> {
+  try {
+    const res = await fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const data = (await res.json().catch(() => null)) as
+      | { token: string; user: { userId: string; email: string; name: string | null }; error?: string }
+      | null
+    if (!res.ok || !data?.token) return { ok: false, error: data?.error || 'error' }
+    return { ok: true, account: { token: data.token, ...data.user } }
+  } catch {
+    return { ok: false, error: 'offline' }
+  }
+}
+
+/** Create an account. `deviceId` lets the account adopt this device's saves. */
+export function authRegister(email: string, password: string, name: string, deviceId: string): Promise<AuthResult> {
+  return authPost('/auth/register', { email, password, name: name || null, deviceId })
+}
+
+/** Log in. `deviceId` merges any saves made on this device into the account. */
+export function authLogin(email: string, password: string, deviceId: string): Promise<AuthResult> {
+  return authPost('/auth/login', { email, password, deviceId })
+}
+
+/** Invalidate the current bearer token (best-effort). */
+export function authLogout(token: string): Promise<unknown> {
+  return req('/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
 }

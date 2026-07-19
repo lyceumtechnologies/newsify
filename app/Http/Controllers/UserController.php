@@ -23,6 +23,11 @@ class UserController extends Controller
 
         try {
             $user = User::firstOrCreate(['id' => $id]);
+            // A freshly-created row doesn't reflect DB column defaults (name/handle)
+            // on the in-memory instance — read them back so the response is complete.
+            if ($user->wasRecentlyCreated) {
+                $user->refresh();
+            }
 
             $items = DB::table('collections')
                 ->where('user_id', $id)
@@ -54,6 +59,7 @@ class UserController extends Controller
                     'region' => $user->region,
                     'notifications' => $user->notifications,
                     'interests' => $user->interests ?? [],
+                    'streak' => (int) $user->streak,
                 ],
                 'saved' => $saved,
                 'liked' => $liked,
@@ -104,6 +110,32 @@ class UserController extends Controller
             $user->fill($data)->save();
 
             return response()->json(['ok' => true, 'updated' => count($data)]);
+        } catch (Throwable $e) {
+            return $this->dbUnavailable($e);
+        }
+    }
+
+    /**
+     * Record an app open and return the day streak. Increments once per calendar
+     * day; a same-day repeat is a no-op; a missed day resets the streak to 1.
+     */
+    public function visit(string $id): JsonResponse
+    {
+        $id = substr($id, 0, 64);
+
+        try {
+            $user = User::firstOrCreate(['id' => $id]);
+            $today = now()->toDateString();
+            $last = $user->last_active ? substr((string) $user->last_active, 0, 10) : null;
+
+            if ($last !== $today) {
+                $yesterday = now()->subDay()->toDateString();
+                $user->streak = ($last === $yesterday) ? ((int) $user->streak + 1) : 1;
+                $user->last_active = $today;
+                $user->save();
+            }
+
+            return response()->json(['streak' => (int) $user->streak]);
         } catch (Throwable $e) {
             return $this->dbUnavailable($e);
         }

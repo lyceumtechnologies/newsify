@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Model;
  * so auto-increment is disabled and the key type is string.
  *
  * @property string $id
- * @property string $name
- * @property string $handle
+ * @property string|null $name
+ * @property string|null $handle
  * @property string|null $theme
  * @property string|null $app_lang
  * @property string|null $news_lang
@@ -28,10 +28,12 @@ class User extends Model
 
     protected $fillable = [
         'id', 'name', 'handle', 'theme', 'app_lang', 'news_lang', 'region', 'notifications', 'interests',
+        'streak', 'last_active',
     ];
 
     protected $casts = [
         'notifications' => 'boolean',
         'interests' => 'array',
+        'streak' => 'integer',
     ];
 }

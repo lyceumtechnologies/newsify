@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="newsify">
+  <rect width="100" height="100" rx="24" fill="#14130F"/>
+  <text x="50" y="52" text-anchor="middle" dominant-baseline="central"
+        font-family="Outfit, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="64" font-weight="800" fill="#E9E7E2">N</text>
+  <circle cx="76" cy="74" r="7" fill="#FF4536"/>
+</svg>

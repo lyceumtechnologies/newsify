@@ -14,8 +14,8 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->string('id', 64)->primary();
-            $table->string('name', 120)->default('Aria Khan');
-            $table->string('handle', 80)->default('@aria');
+            $table->string('name', 120)->nullable();
+            $table->string('handle', 80)->nullable();
             $table->string('theme', 10)->nullable();
             $table->string('app_lang', 5)->nullable();
             $table->string('news_lang', 5)->nullable();

@@ -1,6 +1,6 @@
 /* ============ newsify — main app ============ */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import type { Article, Country, CatId, Ctx, LangId, Theme } from './types'
 import { ARTICLES, COUNTRIES, CATS } from './data'
 import { Icon } from './icons'
@@ -16,7 +16,20 @@ import {
 import { Avatar, Logo, Toast } from './components'
 import { Feed, Profile, Rail, Reader, Saved, SearchOverlay, SwipeMode } from './screens'
 import { fetchNews } from './news'
-import { getUserId, loadState, removeItem, saveItem, saveSettings } from './store'
+import {
+  authLogin,
+  authLogout,
+  authRegister,
+  getUserId,
+  loadAlerts,
+  loadState,
+  markAlertsRead,
+  removeItem,
+  saveItem,
+  saveSettings,
+  visit,
+} from './store'
+import type { Account, Alert } from './store'
 
 function load<T>(k: string, def: T): T {
   try {
@@ -68,6 +81,150 @@ function LangMenu({ ctx, close }: { ctx: Ctx; close: () => void }) {
   )
 }
 
+/* -------- relative time for alerts (e.g. "2m", "3h", "1d") -------- */
+function fmtAlertTime(at: string | null): string {
+  if (!at) return ''
+  const ms = Date.now() - new Date(at.replace(' ', 'T')).getTime()
+  if (!Number.isFinite(ms) || ms < 0) return 'now'
+  const m = Math.floor(ms / 60000)
+  if (m < 1) return 'now'
+  if (m < 60) return m + 'm'
+  const h = Math.floor(m / 60)
+  if (h < 24) return h + 'h'
+  return Math.floor(h / 24) + 'd'
+}
+
+/* -------- notification alerts dropdown -------- */
+function AlertsPanel({ alerts, close }: { alerts: Alert[]; close: () => void }) {
+  return (
+    <div className="langmenu-overlay" onClick={close}>
+      <div className="alertmenu" onClick={(ev) => ev.stopPropagation()}>
+        <div className="alertmenu-h">{t('alerts')}</div>
+        {alerts.length === 0 ? (
+          <div className="alert-empty">{t('noAlerts')}</div>
+        ) : (
+          <div className="alert-list">
+            {alerts.map((a) => (
+              <a
+                key={a.key}
+                className={'alert-row' + (a.read ? '' : ' unread')}
+                href={a.url || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span className={'alert-dot' + (a.read ? ' read' : '')} />
+                <div className="alert-body">
+                  <div className="alert-title">{a.title}</div>
+                  <div className="alert-meta">
+                    {[a.source, fmtAlertTime(a.at)].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* -------- sign up / log in modal -------- */
+function AuthModal({
+  deviceId,
+  reason,
+  onAuthed,
+  close,
+}: {
+  deviceId: string
+  reason: 'save' | 'default'
+  onAuthed: (a: Account) => void
+  close: () => void
+}) {
+  const [mode, setMode] = useState<'signup' | 'login'>('signup')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const errText = (code?: string): string => {
+    if (code === 'email_taken') return t('errEmailTaken')
+    if (code === 'invalid_credentials') return t('errBadCreds')
+    if (code === 'invalid_input') return t('errBadInput')
+    if (code === 'offline') return t('errOffline')
+    return t('errOffline')
+  }
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault()
+    if (busy) return
+    setErr('')
+    setBusy(true)
+    const res =
+      mode === 'signup'
+        ? await authRegister(email.trim(), password, name.trim(), deviceId)
+        : await authLogin(email.trim(), password, deviceId)
+    setBusy(false)
+    if (res.ok && res.account) onAuthed(res.account)
+    else setErr(errText(res.error))
+  }
+
+  return (
+    <div className="auth-overlay" onClick={close}>
+      <form className="auth-card" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        <button type="button" className="auth-x" onClick={close} aria-label="Close">
+          <Icon.Close size={18} />
+        </button>
+        <div className="auth-title">{reason === 'save' ? t('authTitleSave') : t('authTitle')}</div>
+        <div className="auth-sub">{t('authSub')}</div>
+
+        {mode === 'signup' && (
+          <label className="auth-field">
+            <span>{t('nameLabel')}</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          </label>
+        )}
+        <label className="auth-field">
+          <span>{t('emailLabel')}</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+        </label>
+        <label className="auth-field">
+          <span>{t('passwordLabel')}</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            required
+          />
+        </label>
+
+        {err && <div className="auth-err">{err}</div>}
+
+        <button type="submit" className="auth-submit" disabled={busy}>
+          {mode === 'signup' ? t('signUp') : t('logIn')}
+        </button>
+        <button
+          type="button"
+          className="auth-switch"
+          onClick={() => {
+            setErr('')
+            setMode((m) => (m === 'signup' ? 'login' : 'signup'))
+          }}
+        >
+          {mode === 'signup' ? t('haveAccount') : t('needAccount')}
+        </button>
+      </form>
+    </div>
+  )
+}
+
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => {
     const u = new URLSearchParams(location.search).get('theme')
@@ -92,15 +249,33 @@ export default function App() {
     () => new Set(load<CatId[]>('nf-interests', ['world', 'ai', 'climate'])),
   )
   const [notifications, setNotifications] = useState<boolean>(() => load<boolean>('nf-notif', true))
+  const [streak, setStreak] = useState<number>(() => load<number>('nf-streak', 0))
+  // Strip the legacy demo identity if it was cached to localStorage on an old build.
+  const [name, setName] = useState<string>(() => {
+    const v = load<string>('nf-name', '')
+    return v === 'Aria Khan' ? '' : v
+  })
+  const [handle, setHandle] = useState<string>(() => {
+    const v = load<string>('nf-handle', '')
+    return v === '@aria' ? '' : v
+  })
   const [swipe, setSwipe] = useState(false)
   const [search, setSearch] = useState(false)
   const [langMenu, setLangMenu] = useState(false)
+  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const [account, setAccount] = useState<Account | null>(() => load<Account | null>('nf-account', null))
+  const [authOpen, setAuthOpen] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
   const [liveArts, setLiveArts] = useState<Article[] | null>(null)
   const [newsLoading, setNewsLoading] = useState(false)
   const scrollRef = useRef<HTMLElement>(null)
   const toastT = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const uid = useRef<string>(getUserId())
+  const deviceId = useRef<string>(getUserId())
+  // Effective identity for the API: the account's canonical id when signed in,
+  // else this device's UUID. Kept in a ref so callbacks always read the latest.
+  const uid = useRef<string>(account?.userId ?? deviceId.current)
+  const pendingSave = useRef<Article | null>(null)
   const hydrated = useRef(false)
 
   const savedSet = useMemo(() => new Set(savedItems.map((a) => a.id)), [savedItems])
@@ -128,6 +303,13 @@ export default function App() {
   useEffect(() => save('nf-liked-items', likedItems), [likedItems])
   useEffect(() => save('nf-interests', [...interests]), [interests])
   useEffect(() => save('nf-notif', notifications), [notifications])
+  useEffect(() => save('nf-streak', streak), [streak])
+  useEffect(() => save('nf-name', name), [name])
+  useEffect(() => save('nf-handle', handle), [handle])
+  useEffect(() => {
+    uid.current = account?.userId ?? deviceId.current
+    save('nf-account', account)
+  }, [account])
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [view, article])
@@ -143,6 +325,9 @@ export default function App() {
         if (u.news_lang) setNewsLang(u.news_lang)
         if (u.region) setCountry(COUNTRIES.find((c) => c.id === u.region) || COUNTRIES[0])
         if (u.notifications != null) setNotifications(!!u.notifications)
+        if (u.name) setName(u.name)
+        if (u.handle) setHandle(u.handle)
+        if (typeof u.streak === 'number') setStreak(u.streak)
         if (Array.isArray(u.interests) && u.interests.length) setInterests(new Set(u.interests))
         if (Array.isArray(data.saved)) setSavedItems(data.saved)
         if (Array.isArray(data.liked)) setLikedItems(data.liked)
@@ -155,6 +340,8 @@ export default function App() {
   useEffect(() => {
     if (!hydrated.current) return
     saveSettings(uid.current, {
+      name,
+      handle,
       theme,
       appLang: lang,
       newsLang,
@@ -162,7 +349,28 @@ export default function App() {
       notifications,
       interests: [...interests],
     })
-  }, [theme, lang, newsLang, country, notifications, interests])
+  }, [name, handle, theme, lang, newsLang, country, notifications, interests])
+
+  // Notification alerts: server generates them from breaking headlines matching
+  // region + interests. Refresh on load and whenever those inputs change. When
+  // notifications are off we neither fetch nor show a badge.
+  useEffect(() => {
+    if (!notifications) {
+      setAlerts([])
+      return
+    }
+    loadAlerts(uid.current).then((r) => {
+      if (r) setAlerts(r.alerts)
+    })
+  }, [notifications, country, newsLang, interests])
+
+  // Advance the day streak on app open (and whenever the active account changes).
+  useEffect(() => {
+    const id = account?.userId ?? deviceId.current
+    visit(id).then((r) => {
+      if (r && typeof r.streak === 'number') setStreak(r.streak)
+    })
+  }, [account])
 
   // ⌘K / Ctrl-K opens search (matches the visible kbd hint)
   useEffect(() => {
@@ -174,11 +382,46 @@ export default function App() {
         setSearch(false)
         setSwipe(false)
         setLangMenu(false)
+        setAlertsOpen(false)
+        setAuthOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // After a successful sign up / log in: adopt the account, re-hydrate its
+  // (merged) collections, and complete whatever save prompted the modal.
+  async function onAuthed(acct: Account) {
+    setAccount(acct)
+    uid.current = acct.userId
+    if (acct.name) setName(acct.name)
+    setAuthOpen(false)
+
+    const pending = pendingSave.current
+    pendingSave.current = null
+    if (pending) {
+      setSavedItems((list) => (list.some((x) => x.id === pending.id) ? list : [pending, ...list]))
+      await saveItem(acct.userId, 'saved', pending)
+      toast(t('savedLater'))
+    }
+
+    const data = await loadState(acct.userId)
+    if (data?.user) {
+      if (Array.isArray(data.saved)) setSavedItems(data.saved)
+      if (Array.isArray(data.liked)) setLikedItems(data.liked)
+    }
+  }
+
+  function signOut() {
+    if (account) authLogout(account.token)
+    pendingSave.current = null
+    setAccount(null)
+    uid.current = deviceId.current
+    // Drop the account's data from view; the guest device starts clean.
+    setSavedItems([])
+    setLikedItems([])
+  }
 
   // Real-time news: refetch when region / category / news-language change.
   // On any failure (blocked host, CORS, rate-limit, offline) fetchNews returns
@@ -202,6 +445,13 @@ export default function App() {
     toastT.current = setTimeout(() => setToastMsg(''), 2000)
   }
   function toggleSave(a: Article, silent?: boolean) {
+    const already = savedItems.some((x) => x.id === a.id)
+    // Saving requires an account — gate the *add* (removing is always allowed).
+    if (!already && !account) {
+      pendingSave.current = a
+      setAuthOpen(true)
+      return
+    }
     setSavedItems((list) => {
       if (list.some((x) => x.id === a.id)) {
         if (!silent) toast(t('removedSaved'))
@@ -267,6 +517,9 @@ export default function App() {
     theme,
     country,
     cat,
+    name,
+    handle,
+    authEmail: account?.email ?? null,
     saved: savedSet,
     liked: likedSet,
     savedList: savedItems,
@@ -277,8 +530,13 @@ export default function App() {
     newsLang,
     interests,
     notifications,
+    streak,
     setLang,
     setNewsLang,
+    setName,
+    setHandle,
+    openAuth: () => setAuthOpen(true),
+    signOut,
     toggleSave,
     toggleLike,
     toggleInterest,
@@ -306,6 +564,16 @@ export default function App() {
     if (id === 'swipe') return setSwipe(true)
     setView(id as View)
     setArticle(null)
+  }
+
+  const unreadAlerts = useMemo(() => alerts.filter((a) => !a.read).length, [alerts])
+  function openAlerts() {
+    setAlertsOpen(true)
+    if (unreadAlerts > 0) {
+      // Opening the panel counts as seen: clear locally + persist best-effort.
+      setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))
+      markAlertsRead(uid.current)
+    }
   }
 
   // ticker headlines (localized)
@@ -355,12 +623,14 @@ export default function App() {
           <button className="iconbtn" onClick={ctx.toggleTheme} title={t('themeT')}>
             {theme === 'dark' ? <Icon.Sun size={18} /> : <Icon.Moon size={18} />}
           </button>
-          <button className="iconbtn" onClick={() => toast(t('noAlerts'))} title={t('notifT')}>
+          <button className="iconbtn" onClick={openAlerts} title={t('notifT')}>
             <Icon.Bell size={18} />
-            <span className="badge">3</span>
+            {notifications && unreadAlerts > 0 && (
+              <span className="badge">{unreadAlerts > 9 ? '9+' : unreadAlerts}</span>
+            )}
           </button>
           <button className="only-d" onClick={() => nav('profile')} style={{ marginInlineStart: 2 }}>
-            <Avatar name="Aria K" size={38} />
+            <Avatar name={name || 'You'} size={38} />
           </button>
         </div>
       </header>
@@ -473,6 +743,15 @@ export default function App() {
       {swipe && <SwipeMode ctx={ctx} />}
       {search && <SearchOverlay ctx={ctx} />}
       {langMenu && <LangMenu ctx={ctx} close={() => setLangMenu(false)} />}
+      {alertsOpen && <AlertsPanel alerts={alerts} close={() => setAlertsOpen(false)} />}
+      {authOpen && (
+        <AuthModal
+          deviceId={deviceId.current}
+          reason={pendingSave.current ? 'save' : 'default'}
+          onAuthed={onAuthed}
+          close={() => setAuthOpen(false)}
+        />
+      )}
       <Toast msg={toastMsg} />
     </div>
   )

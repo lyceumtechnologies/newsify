@@ -448,15 +448,33 @@ export function Profile({ ctx }: { ctx: Ctx }) {
   const stats: [string, number][] = [
     [t('statSaved'), ctx.saved.size],
     [t('statLiked'), ctx.liked.size],
-    [t('streak'), 12],
+    [t('streak'), ctx.streak],
   ]
   return (
     <div className="fade" style={{ maxWidth: 720, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '8px 0 24px' }}>
-        <Avatar name="Aria K" size={72} />
-        <div>
-          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.02em' }}>Aria Khan</div>
-          <div style={{ color: 'var(--muted)', fontSize: 14.5 }}>{'@aria · ' + t('readerSince')}</div>
+        <Avatar name={ctx.name || 'You'} size={72} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <input
+            className="profile-name"
+            value={ctx.name}
+            placeholder={t('yourName')}
+            aria-label={t('yourName')}
+            maxLength={120}
+            onChange={(e) => ctx.setName(e.target.value)}
+          />
+          <div style={{ color: 'var(--muted)', fontSize: 14.5, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <span>@</span>
+            <input
+              className="profile-handle"
+              value={ctx.handle}
+              placeholder={t('yourHandle')}
+              aria-label={t('yourHandle')}
+              maxLength={80}
+              onChange={(e) => ctx.setHandle(e.target.value.replace(/^@+/, ''))}
+            />
+            <span style={{ whiteSpace: 'nowrap' }}>· {t('readerSince')}</span>
+          </div>
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginBottom: 24 }}>
@@ -550,6 +568,32 @@ export function Profile({ ctx }: { ctx: Ctx }) {
             </button>
           }
         />
+      </div>
+      <div className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-h">
+          <Icon.User size={16} />
+          {t('you')}
+        </div>
+        {ctx.authEmail ? (
+          <div className="acct-row">
+            <div className="acct-info">
+              <div className="acct-label">{t('signedInAs')}</div>
+              <div className="acct-email">{ctx.authEmail}</div>
+            </div>
+            <button className="btn-ghost" onClick={ctx.signOut}>
+              {t('signOut')}
+            </button>
+          </div>
+        ) : (
+          <div className="acct-row">
+            <div className="acct-info">
+              <div className="acct-email">{t('authSub')}</div>
+            </div>
+            <button className="btn-coral" onClick={ctx.openAuth}>
+              {t('signInCta')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -65,6 +65,11 @@ export interface Ctx {
   theme: Theme
   country: Country
   cat: CatId
+  /** Editable profile identity (persisted to the users table). Empty when unset. */
+  name: string
+  handle: string
+  /** Signed-in account email, or null when browsing as a guest device. */
+  authEmail: string | null
   saved: Set<string>
   liked: Set<string>
   /** Saved articles (payloads), so the Saved screen persists across feeds/sessions. */
@@ -76,8 +81,14 @@ export interface Ctx {
   newsLang: LangId
   interests: Set<CatId>
   notifications: boolean
+  /** Consecutive-day usage streak (from the backend). */
+  streak: number
   setLang: (l: LangId) => void
   setNewsLang: (l: LangId) => void
+  setName: (v: string) => void
+  setHandle: (v: string) => void
+  openAuth: () => void
+  signOut: () => void
   toggleSave: (a: Article, silent?: boolean) => void
   toggleLike: (a: Article) => void
   toggleInterest: (c: CatId) => void
