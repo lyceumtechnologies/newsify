@@ -5,43 +5,67 @@ A faster, friendlier way to read the world. A Gen-Z news-reader redesign: one ty
 filters, a swipeable brief mode, save-for-later, live tickers, an article reader, search, and
 full multilingual support (**English · اردو · العربية**) with RTL layout mirroring.
 
-A production **Vite + React + TypeScript** front end backed by an **Express + MySQL** API
+A **Laravel (PHP + MySQL)** backend serving a **Vite + React + TypeScript** front end
 (real-time news via NewsAPI; profile, saved news, interests & settings persisted to the
 database). It implements the prototype exported from [Claude Design](https://claude.ai/design)
 — the original HTML/CSS/JS handoff bundle lives under [`project/`](./project) for reference;
-the source of truth is [`src/`](./src) and [`server/`](./server).
+the source of truth is [`src/`](./src) (React) and the Laravel app (`app/`, `routes/`, `resources/views/`).
 
 ## Getting started
 
 ```bash
+composer install
 npm install
-cp .env.example .env   # add your NewsAPI key + MySQL credentials
-npm run dev            # runs BOTH the Vite web server and the API server
-npm run build          # typecheck (tsc -b) + production build to dist/
-npm start              # production: serve dist/ + API from the Express server
+cp .env.example .env
+php artisan key:generate
+# set NEWSAPI_KEY + DB_* in .env, then:
+php artisan migrate        # creates the users + collections tables
+npm run dev                # runs BOTH `php artisan serve` (backend) and `vite` (assets/HMR)
 ```
 
-`npm run dev` starts two processes (via `concurrently`): the Vite dev server and the Express
-**API server** (`server/index.mjs`). Vite proxies `/api` (persistence) and `/newsapi` (news)
-to it, so the browser only ever talks same-origin and no secret reaches the client.
+Open **http://localhost:8000** for the **showcase** (`/`) — the app running live inside a
+desktop browser frame (light) and a phone frame (dark), both fully interactive. The standalone
+app is at **`/app`** and accepts a `?theme=light` / `?theme=dark` override.
 
-Open the dev URL for the **showcase** (`index.html`) — the app running live inside a desktop
-browser frame (light) and a phone frame (dark), both fully interactive. The standalone app is
-served at **`/app.html`** and accepts a `?theme=light` / `?theme=dark` override.
+`npm run dev` starts two processes (via `concurrently`): the **Laravel** dev server (which
+serves the Blade pages, `/api` persistence and the `/newsapi` proxy) and the **Vite** dev server
+(which serves the React assets with HMR via the `@vite` directive). Everything is same-origin, so
+no secret ever reaches the client bundle.
+
+### Production build
+
+```bash
+npm run build              # tsc -b (typecheck) + vite build → public/build/
+```
+
+Point a web server (Apache/nginx, or `php artisan serve`) at Laravel's `public/` directory.
+Laravel serves the pages, the API, the NewsAPI proxy, and the built Vite assets from
+`public/build/` — all on one origin.
 
 ## What's inside
 
-Two client entry points (see [`vite.config.ts`](./vite.config.ts)) plus one API server:
+One Laravel app with two Blade-rendered pages, each mounting a separate React entry point via
+`@vite`. The backend owns persistence and the news proxy.
 
-- **`server/index.mjs`** — Express + mysql2 API server. Owns the MySQL connection (auto-creates
-  its tables on first connect), exposes `/api/user/*` for persistence, and proxies `/newsapi/*`
-  to NewsAPI with the key injected server-side. In production it also serves the built `dist/`.
+**Backend (Laravel)**
 
-- **`index.html` → `src/showcase/`** — the two-frame presentation page. It iframes the app
-  twice (`app.html?theme=light` and `app.html?theme=dark`) so each frame is an isolated
-  document with its own theme. `BrowserWindow.tsx` and `IOSFrame.tsx` are dependency-free,
+- **`routes/web.php`** — pages (`/` showcase, `/app` app), the persistence API (`/api/user/*`,
+  `/api/health`), and the NewsAPI proxy (`/newsapi/*`).
+- **`app/Http/Controllers/`** — `UserController` (profile/settings + saved/liked collections in
+  MySQL), `NewsProxyController` (forwards to NewsAPI with the `X-Api-Key` injected server-side),
+  `HealthController` (reports DB + news status).
+- **`database/migrations/`** — `users` (profile + settings + interests JSON) and `collections`
+  (saved & liked article payloads).
+- `/api/*` and `/newsapi/*` are CSRF-exempt (see `bootstrap/app.php`) because the React client
+  talks to them as a same-origin JSON API.
+
+**Frontend (`src/`)**
+
+- **`resources/views/showcase.blade.php` → `src/showcase/`** — the two-frame presentation page.
+  It iframes the app twice (`/app?theme=light` and `/app?theme=dark`) so each frame is an
+  isolated document with its own theme. `BrowserWindow.tsx` / `IOSFrame.tsx` are dependency-free
   inline-styled Chrome + iOS device chrome.
-- **`app.html` → `src/app/`** — the newsify app itself:
+- **`resources/views/app.blade.php` → `src/app/`** — the newsify app itself:
   | File | Responsibility |
   | --- | --- |
   | `App.tsx` | State, routing between views, theme/lang persistence, top bar, ticker, bottom nav, overlays |
@@ -75,18 +99,10 @@ selections drive live requests; the app falls back to a built-in demo feed whene
 is unreachable, so it never breaks. A small pill in the region row shows **Live**, **Syncing…**,
 or **Demo** so you always know which feed you're seeing.
 
-**Setup**
-
-```bash
-cp .env.example .env      # then set NEWSAPI_KEY=<your key from newsapi.org/register>
-npm run dev
-```
-
-**How the key stays safe.** The key is read **server-side only** by the API server
-(`server/index.mjs`) — never prefixed with `VITE_`, never bundled into client JavaScript, and
-`.env` is git-ignored. The browser calls a relative `/newsapi/*` path (proxied by Vite in dev,
-served directly by the API server in production), which forwards to NewsAPI with the
-`X-Api-Key` header attached.
+**How the key stays safe.** `NEWSAPI_KEY` is read **server-side only** (`config/services.php` →
+`NewsProxyController`) — never prefixed `VITE_`, never bundled into client JavaScript, and `.env`
+is git-ignored. The browser calls a relative `/newsapi/*` path, which Laravel forwards to NewsAPI
+with the `X-Api-Key` header attached.
 
 **Mapping** (`src/app/news.ts`):
 
@@ -95,23 +111,14 @@ served directly by the API server in production), which forwards to NewsAPI with
 - **Topic** → NewsAPI category where one exists (business, technology, sports, entertainment,
   general); AI / Crypto / Climate / Trending are searched via `everything`.
 - **News language** → NewsAPI `language` (`en`, Urdu → `ud`, Arabic → `ar`).
-- Live articles carry their real **cover image** and a **“Read full article”** link to the
+- Live articles carry their real **cover image** and a **"Read full article"** link to the
   source; the generated duotone art is the fallback when a story has no image.
-
-**Note on deployment.** NewsAPI's Developer plan only allows browser requests from `localhost`;
-in production the API server proxies the calls so the browser never hits NewsAPI directly.
-Deploy the whole thing as a Node service (`npm run build && npm start`) — the Express server
-serves the built `dist/` and handles both `/api` and `/newsapi` on the same origin.
 
 ## Data persistence (MySQL)
 
 The user's **profile, saved news, interests, and settings** (theme, app + news language,
-default region, notifications) are stored in **MySQL**. Works with any MySQL 8+; the schema is
-created automatically on first connect — no manual migration.
-
-**Setup:** fill the `DB_*` values in `.env` (see `.env.example`), then `npm run dev`. For a
-managed database like **DigitalOcean**, set `DB_SSL=true` and add your server's IP to the
-database's **Trusted Sources**, or the connection will time out.
+default region, notifications) are stored in **MySQL** via Laravel (Eloquent + migrations).
+Works with any MySQL 8+ / MariaDB (XAMPP locally); create the schema with `php artisan migrate`.
 
 **How it works**
 
@@ -121,17 +128,21 @@ database's **Trusted Sources**, or the connection will time out.
 - Two tables: `users` (profile + settings + interests) and `collections` (saved & liked article
   payloads — the full article is stored, so saved stories render even after the live feed moves on).
 - The client is **offline-first**: it reads/writes `localStorage` instantly and syncs to MySQL in
-  the background (`src/app/store.ts`). If the API or DB is unavailable, every call no-ops and the
-  app keeps working from `localStorage` — nothing blocks on the network.
+  the background (`src/app/store.ts`). If the DB is unavailable, every `/api` route returns 503 and
+  the app keeps working from `localStorage` — nothing blocks on the network. Framework services
+  (`SESSION`/`CACHE`/`QUEUE`) default to `file`/`sync` so Laravel boots without a database.
 
-**API** (`server/index.mjs`): `GET/PUT /api/user/:id`,
-`PUT/DELETE /api/user/:id/collection/{saved|liked}/:articleId`, and `GET /api/health`
+**API** (`routes/web.php`): `GET/PUT /api/user/{id}`,
+`PUT/DELETE /api/user/{id}/collection/{saved|liked}/{articleId}`, and `GET /api/health`
 (reports DB + news status).
+
+For a managed database like **DigitalOcean**, set `DB_SSL=true` (and optionally `DB_SSL_CA_PATH`)
+in `.env`, and add your server's IP to the database's **Trusted Sources**.
 
 ## Notes
 
-- Without a `NEWSAPI_KEY` (or when offline / rate-limited / on a CORS-blocked domain), the app
-  serves the bundled demo feed — realistic mock headlines with generated cover art.
+- Without a `NEWSAPI_KEY` (or when offline / rate-limited), the app serves the bundled demo feed —
+  realistic mock headlines with generated cover art.
 - Without a reachable database, profile/saved/settings persist to `localStorage` only (per device).
 - Fonts load from Google Fonts; in fully offline/air-gapped environments they fall back to
   `system-ui`.

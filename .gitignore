@@ -1,14 +1,36 @@
+# ── Node / Vite ──
 node_modules
 dist
 dist-ssr
 *.local
 .DS_Store
 .vite
+npm-debug.log
+yarn-error.log
 
 # TS build info
 *.tsbuildinfo
 
-# local env
+# ── Laravel ──
+/vendor
+/public/build
+/public/hot
+/public/storage
+/bootstrap/ssr
+/storage/*.key
+/storage/pail
+/.phpunit.cache
+/.phpunit.result.cache
+auth.json
+
+# ── local env ──
 .env
 .env.*
 !.env.example
+
+# ── editors ──
+/.idea
+/.vscode
+/.zed
+/.nova
+/.fleet

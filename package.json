@@ -3,19 +3,15 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "newsify — a faster, friendlier way to read the world. Gen-Z news reader redesign.",
+  "description": "newsify — a faster, friendlier way to read the world. Gen-Z news reader redesign (Laravel + Vite + React).",
   "scripts": {
-    "dev": "concurrently -k -n web,api -c cyan,green \"vite\" \"node server/index.mjs\"",
+    "dev": "concurrently -k -n laravel,vite -c magenta,cyan \"php artisan serve\" \"vite\"",
     "dev:web": "vite",
-    "server": "node server/index.mjs",
+    "serve": "php artisan serve",
     "build": "tsc -b && vite build",
-    "start": "node server/index.mjs",
-    "preview": "vite preview",
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
-    "express": "^5.2.1",
-    "mysql2": "^3.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -25,6 +21,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^10.0.3",
+    "laravel-vite-plugin": "^1.3.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.5"
   }

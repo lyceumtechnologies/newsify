@@ -10,9 +10,10 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    @viteReactRefresh
+    @vite('src/showcase/main.tsx')
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/showcase/main.tsx"></script>
   </body>
 </html>
